@@ -6,7 +6,7 @@
 //  Copyright © 2016 Naoto Kaneko. All rights reserved.
 //
 
-import Foundation
+public import Foundation
 
 /// Byte Order Mark from the Unicode Standard
 ///
@@ -26,7 +26,7 @@ import Foundation
 ///
 /// [Unicode Standard, section 2.13](https://www.unicode.org/versions/Unicode14.0.0/ch02.pdf#G9354)
 ///
-fileprivate let byteOrderMark = "\u{FEFF}"
+private let byteOrderMark = "\u{FEFF}"
 
 public protocol CSVView {
     associatedtype Row
@@ -63,7 +63,7 @@ public typealias EnumeratedCSV = CSV<Enumerated>
 
 /// For convenience, there's `EnumeratedCSV` to access fields in rows by their column index,
 /// and `NamedCSV` to access fields by their column names as defined in a header row.
-open class CSV<DataView : CSVView>  {
+open class CSV<DataView: CSVView> {
 
     public let header: [String]
 
@@ -189,7 +189,7 @@ extension CSV {
     ///   - loadColumns: Whether to populate the columns dictionary (default is `true`)
     /// - Throws: `CSVParseError` when parsing the contents of the resource fails, or file loading errors.
     /// - Returns: `nil` if the resource could not be found
-   public convenience init?(name: String, extension ext: String? = nil, bundle: Bundle = .main, encoding: String.Encoding = .utf8, loadColumns: Bool = true) throws {
+    public convenience init?(name: String, extension ext: String? = nil, bundle: Bundle = .main, encoding: String.Encoding = .utf8, loadColumns: Bool = true) throws {
         guard let url = bundle.url(forResource: name, withExtension: ext) else {
             return nil
         }

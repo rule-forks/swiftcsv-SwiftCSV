@@ -10,7 +10,7 @@ extension CSV {
     /// Parse the file and call a block on each row, passing it in as a list of fields.
     /// - Parameters limitTo: Maximum absolute line number in the content, *not* maximum amount of rows.
     @available(*, deprecated, message: "Use enumerateAsArray(startAt:rowLimit:_:) instead")
-    public func enumerateAsArray(limitTo maxRow: Int? = nil, startAt: Int = 0, _ rowCallback: @escaping ([String]) -> ()) throws {
+    public func enumerateAsArray(limitTo maxRow: Int? = nil, startAt: Int = 0, _ rowCallback: @escaping ([String]) -> Void) throws {
 
         try Parser.enumerateAsArray(text: self.text, delimiter: self.delimiter, startAt: startAt, rowLimit: maxRow.map { $0 - startAt }, rowCallback: rowCallback)
     }
@@ -21,18 +21,21 @@ extension CSV {
     ///   - rowLimit: Amount of rows to consume, beginning to count at `startAt`. Default value is `nil` to consume
     ///     the whole input string.
     ///   - rowCallback: Array of each row's columnar values, in order.
-    public func enumerateAsArray(startAt: Int = 0, rowLimit: Int? = nil, _ rowCallback: @escaping ([String]) -> ()) throws {
+    public func enumerateAsArray(startAt: Int = 0, rowLimit: Int? = nil, _ rowCallback: @escaping ([String]) -> Void) throws {
 
         try Parser.enumerateAsArray(text: self.text, delimiter: self.delimiter, startAt: startAt, rowLimit: rowLimit, rowCallback: rowCallback)
     }
 
-    public func enumerateAsDict(_ block: @escaping ([String : String]) -> ()) throws {
+    public func enumerateAsDict(_ block: @escaping ([String: String]) -> Void) throws {
 
         try Parser.enumerateAsDict(header: self.header, content: self.text, delimiter: self.delimiter, block: block)
     }
 }
 
 enum Parser {
+}
+
+extension Parser {
 
     static func array(text: String, delimiter: CSVDelimiter, startAt offset: Int = 0, rowLimit: Int? = nil) throws -> [[String]] {
 
@@ -56,21 +59,50 @@ enum Parser {
     ///     the whole input string.
     ///   - rowCallback: Callback invoked for every parsed row between `startAt` and `limitTo` in `text`.
     /// - Throws: `CSVParseError`
-    static func enumerateAsArray(text: String,
-                                 delimiter: CSVDelimiter,
-                                 startAt offset: Int = 0,
-                                 rowLimit: Int? = nil,
-                                 rowCallback: @escaping ([String]) -> ()) throws {
+    static func enumerateAsArray(
+        text: String,
+        delimiter: CSVDelimiter,
+        startAt offset: Int = 0,
+        rowLimit: Int? = nil,
+        rowCallback: @escaping ([String]) -> Void
+    ) throws {
+        var text = text
+        text.makeContiguousUTF8()
         let maxRowIndex = rowLimit.flatMap { $0 < 0 ? nil : offset + $0 }
+        let rest = enumerateRecords(
+            text: text,
+            delimiter: delimiter,
+            startAt: offset,
+            maxRowIndex: maxRowIndex,
+            rowCallback: rowCallback
+        )
+        guard let rest else { return }
+        try enumerateRest(
+            rest,
+            text: text,
+            delimiter: delimiter,
+            startAt: offset,
+            maxRowIndex: maxRowIndex,
+            rowCallback: rowCallback
+        )
+    }
 
-        var currentIndex = text.startIndex
+    static func enumerateRest(
+        _ rest: Rest,
+        text: String,
+        delimiter: CSVDelimiter,
+        startAt offset: Int,
+        maxRowIndex: Int?,
+        rowCallback: @escaping ([String]) -> Void
+    ) throws {
+        var currentIndex = rest.index
         let endIndex = text.endIndex
 
         var fields = [String]()
-        let delimiter = delimiter.rawValue
+        let delimiter = Character(delimiter)
         var field = ""
 
-        var rowIndex = 0
+        var rowIndex = rest.row
 
         func finishRow() {
             defer {
@@ -95,15 +127,17 @@ enum Parser {
                 guard rowIndex >= offset else { return }
                 fields.append(field)
                 field = ""
-            })
+            }
+        )
 
         func limitReached(_ rowNumber: Int) -> Bool {
-            guard let maxRowIndex = maxRowIndex else { return false }
+            guard let maxRowIndex else { return false }
             return rowNumber >= maxRowIndex
         }
 
         while currentIndex < endIndex,
-              !limitReached(rowIndex) {
+            !limitReached(rowIndex)
+        {
             let char = text[currentIndex]
 
             try state.change(char)
@@ -123,7 +157,7 @@ enum Parser {
         }
     }
 
-    static func enumerateAsDict(header: [String], content: String, delimiter: CSVDelimiter, rowLimit: Int? = nil, block: @escaping ([String : String]) -> ()) throws {
+    static func enumerateAsDict(header: [String], content: String, delimiter: CSVDelimiter, rowLimit: Int? = nil, block: @escaping ([String: String]) -> Void) throws {
 
         let enumeratedHeader = header.enumerated()
 
