@@ -9,8 +9,6 @@
 public enum CSVParseError: Error {
     case generic(message: String)
     case quotation(message: String)
-    /// A duplicate header cannot be represented without losing a column in dictionary-based access.
-    case duplicateHeader(name: String)
 }
 
 /// State machine of parsing CSV contents character by character.
@@ -22,14 +20,14 @@ struct ParsingState {
     private(set) var innerQuotes = false
 
     let delimiter: Character
-    let finishRow: () throws -> Void
-    let appendChar: (Character) throws -> Void
-    let finishField: () throws -> Void
+    let finishRow: () -> Void
+    let appendChar: (Character) -> Void
+    let finishField: () -> Void
 
     init(delimiter: Character,
-         finishRow: @escaping () throws -> Void,
-         appendChar: @escaping (Character) throws -> Void,
-         finishField: @escaping () throws -> Void) {
+         finishRow: @escaping () -> Void,
+         appendChar: @escaping (Character) -> Void,
+         finishField: @escaping () -> Void) {
 
         self.delimiter = delimiter
         self.finishRow = finishRow
@@ -44,20 +42,20 @@ struct ParsingState {
                 atStart = false
                 parsingQuotes = true
             } else if char == delimiter {
-                try finishField()
+                finishField()
             } else if char.isNewline {
-                try finishRow()
+                finishRow()
             } else if char.isWhitespace {
               // ignore whitespaces between fields
             } else {
                 parsingField = true
                 atStart = false
-                try appendChar(char)
+                appendChar(char)
             }
         } else if parsingField {
             if innerQuotes {
                 if char == "\"" {
-                    try appendChar(char)
+                    appendChar(char)
                     innerQuotes = false
                 } else {
                     throw CSVParseError.quotation(message: "Can't have non-quote here: \(char)")
@@ -69,31 +67,31 @@ struct ParsingState {
                     atStart = true
                     parsingField = false
                     innerQuotes = false
-                    try finishField()
+                    finishField()
                 } else if char.isNewline {
                     atStart = true
                     parsingField = false
                     innerQuotes = false
-                    try finishRow()
+                    finishRow()
                 } else {
-                    try appendChar(char)
+                    appendChar(char)
                 }
             }
         } else if parsingQuotes {
             if innerQuotes {
                 if char == "\"" {
-                    try appendChar(char)
+                    appendChar(char)
                     innerQuotes = false
                 } else if char == delimiter {
                     atStart = true
                     parsingField = false
                     innerQuotes = false
-                    try finishField()
+                    finishField()
                 } else if char.isNewline {
                     atStart = true
                     parsingQuotes = false
                     innerQuotes = false
-                    try finishRow()
+                    finishRow()
                 } else if char.isWhitespace {
                   // ignore whitespaces between fields
                 } else {
@@ -103,7 +101,7 @@ struct ParsingState {
                 if char == "\"" {
                     innerQuotes = true
                 } else {
-                    try appendChar(char)
+                    appendChar(char)
                 }
             }
         } else {

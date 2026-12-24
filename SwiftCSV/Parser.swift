@@ -21,16 +21,12 @@ extension CSV {
     ///   - rowLimit: Amount of rows to consume, beginning to count at `startAt`. Default value is `nil` to consume
     ///     the whole input string.
     ///   - rowCallback: Array of each row's columnar values, in order.
-    /// - Throws: `CSVParseError` or any error thrown by `rowCallback`
-    ///
-    public func enumerateAsArray(startAt: Int = 0, rowLimit: Int? = nil, _ rowCallback: @escaping ([String]) throws -> ()) throws {
+    public func enumerateAsArray(startAt: Int = 0, rowLimit: Int? = nil, _ rowCallback: @escaping ([String]) -> ()) throws {
 
         try Parser.enumerateAsArray(text: self.text, delimiter: self.delimiter, startAt: startAt, rowLimit: rowLimit, rowCallback: rowCallback)
     }
 
-    /// Enumerate each row as a dictionary keyed by its header names.
-    /// - Throws: `CSVParseError.duplicateHeader` if headers repeat, or an error thrown by `block`.
-    public func enumerateAsDict(_ block: @escaping ([String : String]) throws -> ()) throws {
+    public func enumerateAsDict(_ block: @escaping ([String : String]) -> ()) throws {
 
         try Parser.enumerateAsDict(header: self.header, content: self.text, delimiter: self.delimiter, block: block)
     }
@@ -59,12 +55,12 @@ enum Parser {
     ///   - rowLimit: Amount of rows to consume, beginning to count at `startAt`. Default value is `nil` to consume
     ///     the whole input string.
     ///   - rowCallback: Callback invoked for every parsed row between `startAt` and `limitTo` in `text`.
-    /// - Throws: `CSVParseError` or any error thrown by `rowCallback`
+    /// - Throws: `CSVParseError`
     static func enumerateAsArray(text: String,
                                  delimiter: CSVDelimiter,
                                  startAt offset: Int = 0,
                                  rowLimit: Int? = nil,
-                                 rowCallback: @escaping ([String]) throws -> ()) throws {
+                                 rowCallback: @escaping ([String]) -> ()) throws {
         let maxRowIndex = rowLimit.flatMap { $0 < 0 ? nil : offset + $0 }
 
         var currentIndex = text.startIndex
@@ -76,7 +72,7 @@ enum Parser {
 
         var rowIndex = 0
 
-        func finishRow() throws {
+        func finishRow() {
             defer {
                 rowIndex += 1
                 fields = []
@@ -85,7 +81,7 @@ enum Parser {
 
             guard rowIndex >= offset else { return }
             fields.append(String(field))
-            try rowCallback(fields)
+            rowCallback(fields)
         }
 
         var state: ParsingState = ParsingState(
@@ -116,22 +112,18 @@ enum Parser {
         }
 
         // Append remainder of the cache, unless we're past the limit already.
-        if !limitReached(rowIndex), rowIndex >= offset {
-            if !field.isEmpty || !fields.isEmpty || !state.atStart {
+        if !limitReached(rowIndex) {
+            if !field.isEmpty {
                 fields.append(field)
-                try rowCallback(fields)
+            }
+
+            if !fields.isEmpty {
+                rowCallback(fields)
             }
         }
     }
 
-    /// Parse rows as dictionaries. Duplicate header names are rejected because a dictionary cannot
-    /// preserve both columns.
-    static func enumerateAsDict(header: [String], content: String, delimiter: CSVDelimiter, rowLimit: Int? = nil, block: @escaping ([String : String]) throws -> ()) throws {
-
-        var seenHeaders = Set<String>()
-        for name in header where !seenHeaders.insert(name).inserted {
-            throw CSVParseError.duplicateHeader(name: name)
-        }
+    static func enumerateAsDict(header: [String], content: String, delimiter: CSVDelimiter, rowLimit: Int? = nil, block: @escaping ([String : String]) -> ()) throws {
 
         let enumeratedHeader = header.enumerated()
 
@@ -141,7 +133,7 @@ enum Parser {
             for (index, head) in enumeratedHeader {
                 dict[head] = index < fields.count ? fields[index] : ""
             }
-            try block(dict)
+            block(dict)
         }
     }
 }

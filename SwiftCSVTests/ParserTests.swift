@@ -9,41 +9,6 @@
 import XCTest
 @testable import SwiftCSV
 
-class FinalEmptyFieldTests: XCTestCase {
-    func testTrailingEmptyFieldIsPreservedWithoutNewline() throws {
-        for suffix in [",", ",\"\"", ",,"] {
-            let withoutNewline = try Parser.array(text: "value" + suffix, delimiter: .comma)
-            let withNewline = try Parser.array(text: "value" + suffix + "\n", delimiter: .comma)
-            XCTAssertEqual(withoutNewline, withNewline)
-        }
-    }
-
-    func testQuotedEmptySingleFieldIsPreserved() throws {
-        XCTAssertEqual(try Parser.array(text: "\"\"", delimiter: .comma), [[""]])
-        let csv = try EnumeratedCSV(string: "header\n\"\"", delimiter: .comma)
-        XCTAssertEqual(csv.rows, [[""]])
-    }
-
-    func testHeaderAndRowKeepTrailingEmptyColumns() throws {
-        let csv = try EnumeratedCSV(string: "name,\nAlice,", delimiter: .comma)
-        XCTAssertEqual(csv.header, ["name", ""])
-        XCTAssertEqual(csv.rows, [["Alice", ""]])
-        XCTAssertEqual(csv.serialized, "name,\nAlice,")
-    }
-
-    func testEmptyAndCompletedInputDoNotGainRows() throws {
-        XCTAssertEqual(try Parser.array(text: "", delimiter: .comma), [])
-        XCTAssertEqual(try Parser.array(text: " \t", delimiter: .comma), [])
-        XCTAssertEqual(try Parser.array(text: "value\n", delimiter: .comma), [["value"]])
-    }
-
-    func testOffsetsAndLimitsStillExcludeRows() throws {
-        XCTAssertEqual(try Parser.array(text: "value", delimiter: .comma, startAt: 1), [])
-        XCTAssertEqual(try Parser.array(text: "\"\"", delimiter: .comma, rowLimit: 0), [])
-        XCTAssertEqual(try Parser.array(text: "a\n\"\"", delimiter: .comma, rowLimit: 1), [["a"]])
-    }
-}
-
 class ParserTests: XCTestCase {
     func testParseArray_RowLimitAndOffset() throws {
         let string = "id,name\n1,foo\n2,bar\n3,baz"
@@ -89,40 +54,5 @@ class ParserTests: XCTestCase {
 
         XCTAssertEqual(try Parser.array(text: string, delimiter: ",", startAt: 5, rowLimit: 1),
                        [])
-    }
-}
-
-final class DuplicateHeaderTests: XCTestCase {
-    private let text = """
-    en,comment,de,en,en-GB,fr,es,it
-    ,,,,,,,
-    Efficiency,,,,,,,
-    %@,,,,,,,
-    """
-
-    func testNamedViewRejectsDuplicateHeaders() {
-        XCTAssertThrowsError(try CSV<Named>(string: text)) { error in
-            guard case CSVParseError.duplicateHeader(name: "en") = error else {
-                return XCTFail("Expected a duplicate-header error, got \(error)")
-            }
-        }
-    }
-
-    func testEnumeratedViewPreservesDuplicateHeaderColumns() throws {
-        let csv = try CSV<Enumerated>(string: text)
-
-        XCTAssertEqual(csv.header, ["en", "comment", "de", "en", "en-GB", "fr", "es", "it"])
-        XCTAssertEqual(csv.rows[1], ["Efficiency", "", "", "", "", "", "", ""])
-        XCTAssertEqual(csv.columns?.filter { $0.header == "en" }.count, 2)
-    }
-
-    func testDictionaryEnumerationRejectsDuplicateHeaders() throws {
-        let csv = try CSV<Enumerated>(string: text)
-
-        XCTAssertThrowsError(try csv.enumerateAsDict { _ in }) { error in
-            guard case CSVParseError.duplicateHeader(name: "en") = error else {
-                return XCTFail("Expected a duplicate-header error, got \(error)")
-            }
-        }
     }
 }

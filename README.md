@@ -3,6 +3,7 @@
 [![Platform support](https://img.shields.io/badge/platform-ios%20%7C%20osx%20%7C%20tvos%20%7C%20watchos-lightgrey.svg?style=flat-square)](https://github.com/swiftcsv/SwiftCSV/blob/master/LICENSE.md)
 [![Build Status](https://img.shields.io/travis/swiftcsv/SwiftCSV/master.svg?style=flat-square)](https://travis-ci.org/swiftcsv/SwiftCSV)
 [![Code coverage status](https://codecov.io/gh/swiftcsv/SwiftCSV/branch/master/graph/badge.svg)](https://codecov.io/gh/swiftcsv/SwiftCSV)
+[![CocoaPods Compatible](https://img.shields.io/cocoapods/v/SwiftCSV.svg?style=flat-square)](https://cocoapods.org/pods/SwiftCSV)
 [![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/swiftcsv/SwiftCSV/blob/master/LICENSE.md)
 [![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fswiftcsv%2FSwiftCSV%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/swiftcsv/SwiftCSV)
@@ -92,7 +93,7 @@ csv.rows           //=> [["id": "1", "name": "Alice", "age": "18"], ["id": "2", 
 csv.columns        //=> ["id": ["1", "2"], "name": ["Alice", "Bob"], "age": ["18", "19"]]
 ```
 
-The rows can also be parsed and passed to a block on the fly, reducing the memory needed to store the whole lot in an array:
+The rows can also parsed and passed to a block on the fly, reducing the memory needed to store the whole lot in an array:
 
 ```swift
 // Access each row as an array (inner array not guaranteed to always be equal length to the header)
@@ -134,6 +135,12 @@ csv.columns     //=> nil
 
 
 ## Installation
+
+### CocoaPods
+
+```ruby
+pod "SwiftCSV"
+```
 
 ### Carthage
 
