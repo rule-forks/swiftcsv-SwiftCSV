@@ -1,8 +1,8 @@
 # swiftcsv-SwiftCSV
 
-Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
+A fork of [swiftcsv/SwiftCSV](https://github.com/swiftcsv/SwiftCSV) 0.10.0: its API over rule.codes' packages. Not affiliated with swiftcsv.
 
-A fork of `swiftcsv/SwiftCSV`. Not affiliated with `swiftcsv`.
+The original is the work of swiftcsv, under the MIT licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-MIT`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
 The API of [SwiftCSV](https://github.com/swiftcsv/SwiftCSV) 0.10.0, over rule.codes.
 
@@ -46,6 +46,11 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 
 No rule.codes package depends on this one.
 
+## Notice
+
+The names, the tests and the code marked above as the original's are Naoto Kaneko's and the SwiftCSV contributors', under the MIT licence in `LICENSE-MIT`. Each file that comes from the original keeps its header.
+
 ## License
 
-This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, the tests and the code marked above as the original's are Naoto Kaneko's and the SwiftCSV contributors', under the MIT licence in `LICENSE-MIT`. Each file that comes from the original keeps its header.
+- rule.codes' own code: the AGPL 3.0 only (`LICENSE`), or the [commercial licence](https://rule.codes/licence), which is not on sale yet.
+- The original's code: the MIT licence (`LICENSE-MIT`).
